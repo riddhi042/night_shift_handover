@@ -1,4 +1,5 @@
-data/
-.venv/
+*.db
+*.db-wal
+*.db-shm
 __pycache__/
-output/
+.venv/
