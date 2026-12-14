@@ -1,0 +1,5 @@
+cell_id,start_utc,end_utc,low_intervals,zero_intervals,expected_mb,observed_mb,prb_pct,prb_baseline_pct,rrc_mean,calls_mean,peer_ratio,confidence
+MH1123-1,2026-12-08T06:20:00Z,2026-12-08T11:15:00Z,59,59,12484,0,2.02,56.2,0,0,1.06,high
+MH6574-2,2026-12-08T06:25:00Z,2026-12-08T11:20:00Z,59,59,43572,0,2.03,55.56,0,0,1.05,high
+MH5661-1,2026-12-08T04:50:00Z,2026-12-08T09:45:00Z,57,57,6694,0,2.01,55.54,0,0,1.01,high
+MH9784-1,2026-12-08T08:10:00Z,2026-12-08T12:35:00Z,53,53,44699,0,2.01,56.72,0,0,0.98,high
