@@ -1,5 +1,7 @@
-"""Reproduce the findings:  python -m analysis.verify DATA_DIR [OUT_DIR]
-Single-process check script, NOT the production pipeline."""
+"""Reproduce findings: python -m analysis.verify DATA_DIR [OUT_DIR] [LATE_CSV]
+If DATA_DIR/kpi_late.csv exists, it is ingested automatically as an authorised
+backfill. A supplied LATE_CSV overrides that default. Single-process checker,
+not the production pipeline."""
 import csv
 import sys
 from collections import defaultdict
@@ -15,29 +17,42 @@ from nightshift.traffic import traffic_by_slot
 FMT = "%Y-%m-%dT%H:%M:%SZ"
 
 
-def main(data, out="results"):
+def main(data, out="results", late_file=None):
     data, out = Path(data), Path(out)
     out.mkdir(exist_ok=True)
     with open(data / "cells.csv") as f:
         cells = {r["cell_id"]: r for r in csv.DictReader(f)}
     best, watermark, origin = {}, None, None
     stats = defaultdict(int)
-    with open(data / "kpi_5min.csv") as f:
-        for r in csv.DictReader(f):
-            ts = datetime.strptime(r["ts"], FMT)
-            origin = origin or ts.replace(hour=0, minute=0)
-            watermark = max(watermark or ts, ts)
-            stats["rows"] += 1
-            # lateness = how far behind the newest ts seen so far (file order)
-            if watermark - ts > timedelta(hours=2):
-                stats["late_dropped"] += 1
-                continue
-            key, seq = (r["cell_id"], int((ts - origin) / SLOT)), int(r["ingest_seq"])
-            stats["duplicate_rows"] += key in best
-            if key not in best or seq > best[key][0]:
-                prb = prb_percent(r["prb_util"], cells[key[0]]["vendor"])
-                best[key] = (seq, Reading(int(r["avail_sec"]), int(r["dl_bytes_total"]), prb,
-                                          int(r["rrc_conn"]), int(r["call_attempts"])))
+
+    def ingest(path, enforce_lateness):
+        nonlocal watermark, origin
+        with open(path, newline="") as f:
+            for r in csv.DictReader(f):
+                ts = datetime.strptime(r["ts"], FMT)
+                origin = origin or ts.replace(hour=0, minute=0)
+                watermark = max(watermark or ts, ts)
+                stats["rows"] += 1
+                # The normal feed obeys the two-hour lateness limit. The
+                # explicitly supplied late feed is an authorised backfill.
+                if enforce_lateness and watermark - ts > timedelta(hours=2):
+                    stats["late_dropped"] += 1
+                    continue
+                key = (r["cell_id"], int((ts - origin) / SLOT))
+                seq = int(r["ingest_seq"])
+                stats["duplicate_rows"] += key in best
+                if key not in best or seq > best[key][0]:
+                    prb = prb_percent(r["prb_util"], cells[key[0]]["vendor"])
+                    best[key] = (seq, Reading(int(r["avail_sec"]), int(r["dl_bytes_total"]), prb,
+                                              int(r["rrc_conn"]), int(r["call_attempts"])))
+
+    ingest(data / "kpi_5min.csv", enforce_lateness=True)
+    # Default to data/kpi_late.csv when present; an explicit path can be
+    # supplied as the third CLI argument. Backfill rows bypass only the
+    # lateness filter, not duplicate resolution: highest ingest_seq wins.
+    late_path = Path(late_file) if late_file else data / "kpi_late.csv"
+    if late_path.is_file():
+        ingest(late_path, enforce_lateness=False)
     series = defaultdict(dict)
     for (cell, slot), (_, reading) in best.items():
         series[cell][slot] = reading

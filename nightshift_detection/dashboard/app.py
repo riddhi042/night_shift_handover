@@ -22,7 +22,7 @@ from plotly.subplots import make_subplots
 st.set_page_config(page_title="Night Shift Handover", page_icon="📡", layout="wide")
 
 HERE = Path(__file__).resolve().parent
-RED, BLUE, AMBER, GREEN, MUTED = "#ff5d5d", "#35c2ff", "#ffb020", "#3ddc97", "#8fa3c4"
+RED, BLUE, AMBER, GREEN, MUTED = "#ff6b6b", "#42d6a4", "#f4c76b", "#42d6a4", "#8aa7a0"
 STATUS_COLORS = {"Unplanned": RED, "Planned": BLUE}
 TS_FMT = "%Y-%m-%d %H:%M:%S"
 
@@ -41,20 +41,85 @@ SEVERITY_ICON = {"high": "🔴 high", "critical": "🔴 critical", "review": "�
 st.markdown(
     """
     <style>
-    .block-container {padding-top: 1rem; max-width: 1500px;}
-    .hero {background: linear-gradient(120deg, #12233f 0%, #0f1a2e 55%, #1a1030 100%);
-           border: 1px solid #24365a; border-radius: 14px; padding: 18px 24px; margin-bottom: 14px;}
-    .hero h1 {margin: 0; font-size: 1.7rem; letter-spacing: .3px;}
-    .hero p {margin: 4px 0 0; color: #8fa3c4; font-size: .9rem;}
-    .chip {display: inline-block; background: #0d1627; border: 1px solid #24365a;
-           border-radius: 999px; padding: 3px 12px; margin: 10px 8px 0 0;
-           font-size: .78rem; color: #cfe0ff;}
-    div[data-testid="stMetric"] {background: linear-gradient(180deg, #14203a, #101a30);
-           border: 1px solid #24365a; border-left: 4px solid #35c2ff;
-           border-radius: 10px; padding: 12px 16px;}
-    div[data-testid="stMetricLabel"] p {color: #8fa3c4; font-size: .8rem;}
-    button[data-baseweb="tab"] {font-weight: 600;}
-    h2, h3 {letter-spacing: .2px;}
+    :root {
+        --nsh-bg: #100d1d;
+        --nsh-panel: #1d1730;
+        --nsh-panel-soft: #271d3d;
+        --nsh-border: rgba(190, 145, 255, .18);
+        --nsh-purple: #a855f7;
+        --nsh-purple-bright: #c084fc;
+        --nsh-mint: #43d6b4;
+        --nsh-muted: #b7a9ca;
+    }
+    .stApp {
+        background:
+            radial-gradient(ellipse at 8% 0%, rgba(153, 76, 226, .22), transparent 34%),
+            radial-gradient(ellipse at 92% 10%, rgba(53, 205, 174, .12), transparent 30%),
+            linear-gradient(135deg, #100d1d 0%, #171127 52%, #100d1d 100%);
+        color: #f7f1ff;
+    }
+    .block-container {padding-top: 1.35rem; padding-bottom: 3rem; max-width: 1560px;}
+    [data-testid="stSidebar"] {
+        background: linear-gradient(180deg, #211535 0%, #151024 100%);
+        border-right: 1px solid var(--nsh-border);
+    }
+    [data-testid="stSidebar"] * {color: #eee4fb;}
+    .hero {
+        position: relative; overflow: hidden;
+        background:
+            radial-gradient(circle at 84% 18%, rgba(192,132,252,.20), transparent 23%),
+            radial-gradient(circle at 88% 15%, transparent 0 20%, rgba(192,132,252,.14) 20.1% 20.3%, transparent 20.5%),
+            linear-gradient(125deg, #38205b 0%, #54247c 48%, #1c3b4b 100%);
+        border: 1px solid rgba(215, 177, 255, .25); border-radius: 24px;
+        padding: 32px 30px 26px; margin: 4px 0 22px;
+        box-shadow: 0 18px 55px rgba(0,0,0,.24);
+    }
+    .hero:after {
+        content: ""; position: absolute; width: 280px; height: 280px;
+        right: -155px; bottom: -205px; border: 1px solid rgba(67,214,180,.35);
+        border-radius: 50%; pointer-events: none;
+    }
+    .hero h1 {margin: 0; color: #fff; font-size: clamp(2rem, 3.4vw, 2.8rem);
+        line-height: 1.12; font-weight: 700; letter-spacing: -.045em;}
+    .hero p {margin: 12px 0 0; max-width: 760px; color: #e4d3f6; font-size: .98rem;}
+    .chip {display: inline-block; background: rgba(17, 12, 31, .38);
+        border: 1px solid rgba(230, 208, 255, .23); border-radius: 999px;
+        padding: 7px 13px; margin: 18px 6px 0 0; font-size: .76rem; color: #f4eaff;}
+    div[data-testid="stMetric"] {
+        background: linear-gradient(145deg, rgba(43,31,66,.98), rgba(29,23,48,.98));
+        border: 1px solid var(--nsh-border); border-top: 2px solid rgba(192,132,252,.82);
+        border-radius: 17px; padding: 15px 17px; box-shadow: 0 8px 24px rgba(0,0,0,.16);
+        min-height: 108px;
+    }
+    div[data-testid="stMetricLabel"] p {color: var(--nsh-muted); font-size: .8rem;}
+    div[data-testid="stMetricValue"] {color: #fff;}
+    div[data-testid="stMetricDelta"] {color: var(--nsh-mint);}
+    button[data-baseweb="tab"] {font-weight: 650; color: #c1b1d7; padding-bottom: 12px;}
+    button[data-baseweb="tab"][aria-selected="true"] {
+        color: #d9b5ff; border-bottom-color: #b66cff;
+    }
+    [data-testid="stTabs"] [role="tablist"] {
+        gap: 12px; border-bottom: 1px solid var(--nsh-border);
+    }
+    [data-testid="stDataFrame"], [data-testid="stTable"] {
+        border: 1px solid var(--nsh-border); border-radius: 13px; overflow: hidden;
+    }
+    div[data-baseweb="select"] > div, div[data-baseweb="input"] > div,
+    div[data-baseweb="textarea"] > div {
+        background: #241a38; border-color: rgba(190,145,255,.24); border-radius: 10px;
+    }
+    .stButton button {
+        background: linear-gradient(100deg, #a855f7, #7c3aed); color: white;
+        border: 0; border-radius: 999px; font-weight: 700; padding: .48rem 1.2rem;
+    }
+    .stButton button:hover {background: #bd78ff; color: white; border: 0;}
+    h1, h2, h3 {color: #f8f2ff; letter-spacing: -.025em;}
+    p, label, .stCaption {color: #d0c2df;}
+    [data-testid="stExpander"] {
+        border: 1px solid var(--nsh-border); border-radius: 12px;
+        background: rgba(35, 26, 55, .55);
+    }
+    hr {border-color: var(--nsh-border);}
     </style>
     """,
     unsafe_allow_html=True,
@@ -117,9 +182,13 @@ def fmt_bytes(n) -> str:
 
 def style(fig: go.Figure, height: int | None = None) -> go.Figure:
     fig.update_layout(template="plotly_dark", paper_bgcolor="rgba(0,0,0,0)",
-                      plot_bgcolor="rgba(0,0,0,0)", margin=dict(l=10, r=10, t=44, b=10),
-                      height=height, legend=dict(orientation="h", y=1.12, x=0),
-                      colorway=[BLUE, RED, AMBER, GREEN, "#b388ff"])
+                      plot_bgcolor="rgba(0,0,0,0)", margin=dict(l=10, r=10, t=76, b=12),
+                      height=height,
+                      legend=dict(orientation="h", y=1.13, x=1, xanchor="right",
+                                  yanchor="bottom", bgcolor="rgba(0,0,0,0)"),
+                      title=dict(x=0, xanchor="left", y=0.98, yanchor="top",
+                                 font=dict(size=16, color="#f7f1ff")),
+                      colorway=["#43d6b4", "#ff6b79", "#f4c76b", "#a855f7", "#60a5fa"])
     return fig
 
 
@@ -198,8 +267,8 @@ if not runs.empty:
     chips += [f"⚡ {int(r0['rows_input']):,} rows in {r0['duration_sec']:.1f}s "
               f"({rps:,.0f} rows/s, {int(r0['workers'])} workers)"]
 st.markdown(
-    "<div class='hero'><h1>📡 Night Shift Handover</h1>"
-    "<p>DigiPlus network operations console - incidents, cell activity and sleeping-cell suspects</p>"
+    "<div class='hero'><h1>Network visibility.<br>Clearer night shifts.</h1>"
+    "<p>Night Shift Handover · DigiPlus network operations console for incidents, cell activity and sleeping-cell monitoring.</p>"
     + "".join(f"<span class='chip'>{c}</span>" for c in chips) + "</div>",
     unsafe_allow_html=True)
 
@@ -286,7 +355,8 @@ with tab_inc:
                             x_end="end_ts", y="site_id", color="Status",
                             color_discrete_map=STATUS_COLORS,
                             hover_data={"duration_min": True, "site_id": False},
-                            title="Incident timeline by site")
+                            title="Incident timeline by site",
+                            labels={"site_id": "Site", "Status": "Status"})
         gantt.update_yaxes(type="category", autorange="reversed", title="Site")
         st.plotly_chart(style(gantt, max(300, 24 * view["site_id"].nunique() + 120)), width="stretch")
 

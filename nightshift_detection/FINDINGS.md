@@ -1,6 +1,16 @@
 # Night Shift Handover: findings
 
-Reproduce: `python -m analysis.verify DATA_DIR`
+Reproduce: `python -m analysis.verify DATA_DIR [OUT_DIR] [LATE_CSV]`
+
+**Change-request status:** The original figures below are baseline findings,
+not post-change answers. The verifier now automatically ingests
+`DATA_DIR/kpi_late.csv` when present (or accepts an explicit third path),
+allows those authorised backfill rows through the lateness filter, and resolves
+same-cell/same-interval conflicts by highest `ingest_seq`. All downstream
+metrics are then recomputed from the merged readings. The incident detector's
+assessment default is now three consecutive known down intervals. The ZIP used
+for this revision did not include the raw KPI files or `kpi_late.csv`, so the
+post-change traffic and incident totals have not yet been recalculated.
 
 ## Data
 - 278,015 data rows, 272,519 unique (cell, interval); 5,496 extra duplicate rows.
@@ -28,7 +38,7 @@ Fix: multiply CHARLIE by 100 and leave BRAVO unchanged. Counts are raw rows,
 including duplicates. ALPHA and BRAVO values <= 1 are low percentages.
 
 ## Results
-- 32 site incidents (from 60 cell incidents): 8 planned, 24 unplanned.
+- Baseline only (old two-interval rule): 32 site incidents (from 60 cell incidents): 8 planned, 24 unplanned. Do not use these as A7.
 - Maintenance at MH2171 and MH5504 has no matching incident. An approved window
   does not mean the work happened.
 - 4 sleeping suspects, all on 8 Dec: zero traffic, zero RRC users, zero call
@@ -41,7 +51,7 @@ including duplicates. ALPHA and BRAVO values <= 1 are low percentages.
 | MH5661-1 | 04:50-09:45 | 10:20-15:15 | 57 | 6.7 GB |
 | MH9784-1 | 08:10-12:35 | 13:40-18:05 | 53 | 44.7 GB |
 
-- Traffic (all rows after rules): 65.247 TB (decimal).
+- Baseline traffic before the late-data change: 65.247 TB (decimal). Do not use this as A6 until the late file is processed.
 - Mean PRB utilisation (empty excluded, CHARLIE scaled): 42.09%.
 
 ## Threshold choice

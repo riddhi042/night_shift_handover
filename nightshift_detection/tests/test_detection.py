@@ -37,10 +37,15 @@ class Traffic(unittest.TestCase):
 
 
 class Incidents(unittest.TestCase):
-    def test_needs_two_consecutive_known_zeros(self):
-        r = down(1, 3, 5, 6)
-        r[8] = Reading(None, 0)
-        self.assertEqual(cell_incidents("A", "S", r), [CellIncident("A", "S", 5, 7)])
+    def test_requires_three_consecutive_known_zeros(self):
+        # Isolated pairs are no longer incidents under the change request.
+        r = down(1, 2, 5, 6, 8, 9, 10)
+        r[11] = Reading(None, 0)  # unknown availability ends the run
+        self.assertEqual(cell_incidents("A", "S", r), [CellIncident("A", "S", 8, 11)])
+
+    def test_exactly_three_consecutive_zeros_qualifies(self):
+        self.assertEqual(cell_incidents("A", "S", down(4, 5, 6)),
+                         [CellIncident("A", "S", 4, 7)])
 
     def test_chain_overlap_merges_and_touching_does_not(self):
         incs = [CellIncident(c, "S", a, b) for c, a, b in

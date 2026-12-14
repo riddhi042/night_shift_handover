@@ -20,9 +20,13 @@ class SiteIncident:
     planned: bool
 
 
-def cell_incidents(cell_id, site_id, readings, min_slots=2):
-    """Runs of avail_sec == 0. A missing or empty reading ends a run:
-    we do not assume a cell was down when we have no evidence."""
+def cell_incidents(cell_id, site_id, readings, min_slots=3):
+    """Return down runs of at least three consecutive known zero-availability slots.
+
+    A missing or empty reading ends a run: we do not assume a cell was down
+    when we have no evidence. ``min_slots`` remains overridable for focused
+    tests, but the assessment default is three consecutive intervals.
+    """
     down = sorted(s for s, r in readings.items() if r.avail_sec == 0)
     runs = []
     for slot in down:
